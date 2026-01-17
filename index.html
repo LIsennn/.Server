@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مباشر من الاسكان</title>
+    <!-- استيراد Tailwind CSS وخط تجول من جوجل -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+    <!-- مكتبة الحركات -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <style>
+        :root {
+            --primary-red: #e61e26;
+            --dark-blue: #0f172a;
+            --bg-gray: #f4f4f4;
+            --modal-bg: #ffffff;
+            --item-bg: #f7f7f7;
+        }
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: var(--bg-gray);
+            color: #333;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* تنسيقات الهيدر والروابط */
+        .top-nav-item {
+            position: relative;
+            padding: 10px 15px;
+            font-weight: 500;
+            color: #fff;
+            font-size: 14px;
+        }
+        .top-nav-item.active {
+            font-weight: 800;
+        }
+        .top-nav-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 3px;
+            background-color: var(--primary-red);
+        }
+
+        .video-title-frame {
+            border-right: 5px solid #fff;
+            padding-right: 18px;
+        }
+        .dark-frame {
+            border-right: 5px solid #1a1a1a;
+        }
+
+        /* كروت الوحدات والمشاريع */
+        .unit-card {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        .unit-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        /* تنسيقات النوافذ المنبثقة */
+        .modal-overlay {
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(8px);
+        }
+
+        .info-grid-item {
+            padding: 12px 16px;
+            background-color: var(--item-bg);
+            border-radius: 6px;
+            border: 1px solid #eeeeee;
+        }
+        .info-grid-label {
+            font-size: 10px;
+            color: #8e8e8e;
+            margin-bottom: 2px;
+            display: block;
+            font-weight: 500;
+        }
+        .info-grid-value {
+            font-size: 14px;
+            font-weight: 800;
+            color: #111;
+        }
+
+        /* زر العداد العائم */
+        .timer-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 65px;
+            height: 65px;
+            background-color: var(--primary-red);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 25px rgba(230, 30, 38, 0.4);
+            cursor: pointer;
+            z-index: 1000;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .timer-btn:hover {
+            transform: scale(1.15);
+        }
+        .timer-btn.active {
+            background-color: #22c55e;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { transform: scale(1.1); box-shadow: 0 0 0 20px rgba(34, 197, 94, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+
+        .btn-disabled {
+            background-color: #cbd5e1 !important;
+            color: #94a3b8 !important;
+            cursor: not-allowed !important;
+        }
+
+        /* خلفية القسم الرئيسي */
+        .hero-bg {
+            background-image: linear-gradient(to left, rgba(0,0,0,0.85), rgba(0,0,0,0.3)), url('https://images.unsplash.com/photo-1554469384-e58fac16e23a?auto=format&fit=crop&q=80&w=1920');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .captcha-wrapper {
+            background: #f9f9f9;
+            border: 1px solid #d3d3d3;
+            padding: 10px 15px;
+            display: flex;
+            align-items: center; gap: 15px; border-radius: 4px; width: 300px; }
+body.loading {
+    cursor: wait !important;
+}
+
+#loadingScreen {
+    position: fixed;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999999;
+}
+
+.big-spinner {
+    width: 70px;
+    height: 70px;
+    border: 6px solid #ddd;
+    border-top: 6px solid #2563eb;
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.home-corner-img {
+    position: absolute;
+    bottom: -1360px;
+    left: 400px;
+    width: 125px;       /* عدل الحجم براحتك */
+    height: auto;
+    z-index: 9999;
+    opacity: 0.95;
+    pointer-events: none; /* عشان متدوسش عليها بالغلط */
+}
+
+
+
+    </style>
+</head>
+
+<div id="loginOverlay" class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-10 text-center animate__animated animate__fadeInUp">
+        <h2 class="text-3xl font-black mb-6">تسجيل الدخول</h2>
+
+        <input id="loginUsername" type="text" placeholder="اسم المستخدم"
+            class="w-full mb-4 px-4 py-3 border rounded-lg text-right focus:outline-none focus:ring-2 focus:ring-red-500">
+
+        <input id="loginPassword" type="password" placeholder="كلمة المرور"
+            class="w-full mb-6 px-4 py-3 border rounded-lg text-right focus:outline-none focus:ring-2 focus:ring-red-500">
+
+        <button onclick="login()"
+            class="w-full bg-[#111] text-white py-3 rounded-full font-black text-lg hover:bg-black transition">
+            دخول
+        </button>
+
+        <p id="loginError" class="text-red-600 text-sm mt-4 hidden">
+            اسم المستخدم أو كلمة المرور غير صحيحة
+        </p>
+    </div>
+</div>
+
+
+
+
+<body>
+
+<div id="loadingScreen">
+    <div class="big-spinner"></div>
+</div>
+    <!-- زر الساعة العائم لتفعيل التخصيص -->
+    <div id="startTimerBtn" class="timer-btn" onclick="activateTimer()" title="ابدأ عداد التخصيص">
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+    </div>
+
+    <!-- الهيدر الرئيسي -->
+    <header class="bg-[#111] text-white py-4 sticky top-0 z-50 shadow-lg">
+        <div class="container mx-auto px-6 flex items-center justify-between">
+            <div class="flex items-center gap-10">
+                <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
+                    <svg width="35" height="35" viewBox="0 0 100 100" fill="none">
+                        <path d="M50 10L10 40H25V85H75V40H90L50 10Z" stroke="white" stroke-width="5"/>
+                        <rect x="42" y="45" width="16" height="40" fill="#e61e26"/>
+                    </svg>
+                    <div class="leading-tight">
+                        <div class="font-bold text-lg"> تاون تاج </div>
+                        <div class="text-[9px] text-gray-400 uppercase tracking-tighter">هذا الموقع محاكاة للتدريب فقط</div>
+                    </div>
+                </div>
+                <nav class="hidden lg:flex items-center gap-2">
+                    <a href="javascript:goHome()" class="top-nav-item active">الرئيسية</a>
+                    <a href="#statsSection" class="top-nav-item">استعلام</a>
+                    <a href="#projectsSection" class="top-nav-item">المشاريع</a>
+                    <a href="#aboutSection" class="top-nav-item">معلومات عنا</a>
+                    <a href="#" class="top-nav-item">الأسئلة الشائعة</a>
+                </nav>
+            </div>
+            
+            <div class="flex items-center gap-4 relative">
+                <div id="userTrigger" class="flex items-center gap-2 bg-[#222] px-4 py-2 rounded cursor-pointer border border-gray-700 hover:border-white transition">
+                    <div class="w-8 h-8 rounded-full bg-gray-600 flex items-center justify-center text-xs">👤</div>
+                    <div class="text-right">
+                        <div class="text-[10px] text-gray-400">الملف الشخصي</div>
+                        <div class="text-xs font-bold">Anas Elmasry ▾</div>
+                    </div>
+                </div>
+                <!-- قائمة الملف الشخصي المحدثة -->
+                <div id="userMenu" class="absolute top-16 left-0 bg-white text-black rounded-xl shadow-2xl w-72 hidden overflow-hidden z-50 border border-gray-100 animate__animated animate__fadeIn">
+                    <div class="p-4 bg-gray-50 border-b">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-red-600 flex items-center justify-center text-white font-bold text-sm">ش ح</div>
+                            <div>
+                                <div class="font-bold text-sm">Anas Elmasry</div>
+                                <div class="text-[10px] text-gray-400">الرقم القومي: 2901010****</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="py-1">
+                        <a href="#" class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 text-sm transition-colors">
+                            <svg class="text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                            المعلومات الأساسية
+                        </a>
+                        <a href="#" class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 text-sm transition-colors">
+                            <svg class="text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+                            بيانات البنك
+                        </a>
+                        <a href="javascript:showFavorites()" class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 text-sm transition-colors">
+                            <svg class="text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                            قائمة المفضلة
+                        </a>
+                        <a href="#" class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 text-sm transition-colors">
+                            <svg class="text-gray-400" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                            حجوزاتي
+                        </a>
+                    </div>
+                    <div class="border-t">
+                        <a href="#" class="flex items-center gap-3 px-4 py-3 hover:bg-red-50 text-sm text-red-600 transition-colors">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                            تسجيل الخروج
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main id="mainContent">
+        <!-- قسم الهيرو -->
+        <section id="heroSection" class="relative h-[650px] hero-bg flex items-center text-right overflow-hidden">
+            <div class="container mx-auto px-6 relative z-10">
+                <div class="max-w-4xl">
+                    <h1 class="text-5xl md:text-7xl font-black text-white leading-tight animate__animated animate__fadeInRight">
+                        مباشر من الاسكان
+                    </h1>
+                    <p class="text-xl md:text-2xl text-gray-200 mt-6 mb-12 max-w-2xl leading-relaxed animate__animated animate__fadeInRight" style="animation-delay: 0.2s">
+                        استكشف قوائم المشاريع الحصرية، واحصل على معلومات محدثة، واغتنم فرص التخصيص الفوري.
+                    </p>
+                    <div class="flex gap-4 animate__animated animate__fadeInUp" style="animation-delay: 0.4s">
+                        <button onclick="scrollToFavorites()" class="bg-white text-black px-14 py-5 rounded-full font-black text-2xl hover:bg-gray-100 transition shadow-2xl hover:scale-105 active:scale-95">
+                            إحجز الآن
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- قسم الإحصائيات -->
+        <section id="statsSection" class="py-20 bg-white border-b">
+            <div class="container mx-auto px-6">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-12 text-center">
+                    <div>
+                        <div class="text-5xl font-black text-[#111]">+50,000</div>
+                        <div class="text-gray-500 mt-3 font-medium">وحدة سكنية</div>
+                    </div>
+                    <div>
+                        <div class="text-5xl font-black text-red-600">+120</div>
+                        <div class="text-gray-500 mt-3 font-medium">مشروع قومي</div>
+                    </div>
+                    <div>
+                        <div class="text-5xl font-black text-[#111]">+1M</div>
+                        <div class="text-gray-500 mt-3 font-medium">مستخدم مسجل</div>
+                    </div>
+                    <div>
+                        <div class="text-5xl font-black text-red-600">100%</div>
+                        <div class="text-gray-500 mt-3 font-medium">شفافية رقمية</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- قسم المشاريع المميزة -->
+        <section id="projectsSection" class="py-24 bg-[#fcfcfc]">
+            <div class="container mx-auto px-6">
+                <div class="video-title-frame dark-frame mb-16">
+                    <h2 class="text-4xl font-black">أبرز المشاريع الحالية</h2>
+                    <p class="text-gray-500 mt-2">نقدم لك أفضل الفرص السكنية في المدن الجديدة</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+                    <div class="unit-card group">
+                        <div class="h-64 overflow-hidden"><img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&q=80&w=600" class="w-full h-full object-cover group-hover:scale-110 transition duration-500"></div>
+                        <div class="p-8">
+                            <span class="bg-red-100 text-red-600 text-xs font-black px-3 py-1 rounded-full">متاح الآن</span>
+                            <h3 class="text-2xl font-black mt-4 mb-2">مشروع ديارنا</h3>
+                            <p class="text-gray-500 text-sm leading-relaxed mb-6">مجمع سكني فاخر يضم كافة الخدمات الترفيهية والمرافق الحديثة.</p>
+                            <a href="#" class="text-red-600 font-black text-sm hover:underline">تفاصيل المشروع ←</a>
+                        </div>
+                    </div>
+                    <div class="unit-card group">
+                        <div class="h-64 overflow-hidden"><img src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&q=80&w=600" class="w-full h-full object-cover group-hover:scale-110 transition duration-500"></div>
+                        <div class="p-8">
+                            <span class="bg-blue-100 text-blue-600 text-xs font-black px-3 py-1 rounded-full">استلام فوري</span>
+                            <h3 class="text-2xl font-black mt-4 mb-2">دار مصر - أكتوبر</h3>
+                            <p class="text-gray-500 text-sm leading-relaxed mb-6">وحدات سكنية متميزة في قلب مدينة السادس من أكتوبر.</p>
+                            <a href="#" class="text-red-600 font-black text-sm hover:underline">تفاصيل المشروع ←</a>
+                        </div>
+                    </div>
+                    <div class="unit-card group">
+                        <div class="h-64 overflow-hidden"><img src="https://images.unsplash.com/photo-1560448204-61dc36dc98c8?auto=format&fit=crop&q=80&w=600" class="w-full h-full object-cover group-hover:scale-110 transition duration-500"></div>
+                        <div class="p-8">
+                            <span class="bg-green-100 text-green-600 text-xs font-black px-3 py-1 rounded-full">قيد الإنشاء</span>
+                            <h3 class="text-2xl font-black mt-4 mb-2">سكن مصر - العبور</h3>
+                            <p class="text-gray-500 text-sm leading-relaxed mb-6">واجهات متميزة وتشطيبات كاملة تناسب جميع الأذواق.</p>
+                            <a href="#" class="text-red-600 font-black text-sm hover:underline">تفاصيل المشروع ←</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- قسم قائمة المفضلة المحدث بتفاصيل أكثر -->
+        <section id="favoritesSection" class="hidden container mx-auto px-6 py-16 animate__animated animate__fadeIn">
+            <div class="mb-12">
+                <nav class="text-xs text-gray-400 mb-4">الرئيسية › الملف الشخصي › المفضلة</nav>
+                <div class="video-title-frame dark-frame">
+                    <h2 class="text-3xl font-black text-gray-900">قائمة الوحدات المفضلة المتاحة للتخصيص</h2>
+                    <p class="text-gray-500 text-sm mt-1">تأكد من مراجعة تفاصيل المساحة والدور قبل الحجز</p>
+                </div>
+            </div>
+            <div id="favoritesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- سيتم حقن الوحدات برمجياً -->
+            </div>
+        </section>
+    </main>
+
+    <!-- الفوتر -->
+    <footer class="bg-[#111] text-white py-20 border-t border-gray-800 mt-10">
+        <div class="container mx-auto px-6 text-center md:text-right">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-16 mb-16">
+                <div>
+                    <h3 class="text-2xl font-black mb-6">تاون تاج</h3>
+                    <p class="text-gray-400 leading-relaxed">المنصه الرسميه التدريبيه لشركة تاون تاج</p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-lg mb-6">روابط سريعة</h4>
+                    <ul class="space-y-4 text-gray-400">
+                        <li><a href="#" class="hover:text-red-500 transition">الشروط والأحكام</a></li>
+                        <li><a href="#" class="hover:text-red-500 transition">سياسة الخصوصية</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold text-lg mb-6">تابعنا</h4>
+                    <div class="text-4xl font-black mb-2 text-red-600"> </div>
+                    <p class="text-gray-500"> </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- نافذة الحجز المنبثقة -->
+    <div id="bookingModal" class="modal-overlay fixed inset-0 z-[100] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl animate__animated animate__zoomIn">
+            <div class="flex justify-between items-center p-6 border-b">
+                <div class="video-title-frame dark-frame">
+                    <h3 class="text-xl font-black text-gray-900">معلومات الوحدة المراد تخصيصها</h3>
+                    <p class="text-xs text-gray-400 mt-1">اطّلع على التفاصيل قبل التأكيد</p>
+                </div>
+                <button onclick="closeBooking()" class="text-3xl text-gray-300 hover:text-gray-500">&times;</button>
+            </div>
+            
+            <div class="p-10">
+                <div class="flex justify-between items-end mb-12">
+                    <div class="flex gap-10">
+                        <div><span class="info-grid-label">وحدة</span><span id="modalUnitName" class="text-2xl font-black text-[#111]">-</span></div>
+                        <div><span class="info-grid-label">رقم MLS ID</span><span id="modalUnitMls" class="text-2xl font-black text-[#111]">-</span></div>
+                    </div>
+                    <div class="text-left"><span class="info-grid-label text-left">سعر الوحدة</span><span id="modalUnitPrice" class="text-4xl font-black text-red-600">-</span></div>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-6 mb-16">
+                    <div class="info-grid-item"><span class="info-grid-label">المشروع</span><span id="modalUnitProject" class="info-grid-value">-</span></div>
+                    <div class="info-grid-item"><span class="info-grid-label">عمارة</span><span id="modalUnitBldg" class="info-grid-value">-</span></div>
+                    <div class="info-grid-item"><span class="info-grid-label">رقم الوحدة</span><span id="modalUnitNo" class="info-grid-value">-</span></div>
+                </div>
+
+                <div class="flex items-center justify-between mt-12 pt-8 border-t">
+                    <button id="mainReserveBtn" onclick="confirmBooking()" disabled class="bg-gray-300 text-gray-500 py-3 px-14 rounded-full font-black text-lg transition-all min-w-[200px] btn-disabled shadow-xl">
+                        احجز الآن
+                    </button>
+
+                    <div class="captcha-wrapper shadow-sm">
+                        <input type="checkbox" id="captchaCheck" onchange="handleCaptchaToggle()" class="w-7 h-7 cursor-pointer">
+                        <label for="captchaCheck" class="text-base cursor-pointer text-gray-600 font-medium">أنا لست روبوت</label>
+                        <div class="mr-auto text-center pl-2">
+                            <img src="https://www.gstatic.com/recaptcha/api2/logo_48.png" width="28" alt="reCAPTCHA logo">
+                            <div class="text-[6px] text-gray-400 font-bold uppercase">reCAPTCHA</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة الخطأ -->
+    <div id="errorOverlay" class="modal-overlay fixed inset-0 z-[200] hidden flex items-center justify-center p-6 text-center text-white">
+        <div class="max-w-md animate__animated animate__shakeX">
+            <div class="w-20 h-20 bg-red-600 rounded-full flex items-center justify-center mx-auto mb-8 text-4xl shadow-2xl">✕</div>
+            <h2 id="errorMsg" class="text-3xl font-black mb-6">عذراً، حدث خطأ</h2>
+            <p id="errorSub" class="text-gray-300 mb-10 text-lg leading-relaxed">يرجى المحاولة مرة أخرى.</p>
+            <button onclick="closeError()" class="border-2 border-white px-12 py-3 rounded-full font-bold text-lg hover:bg-white hover:text-black transition">إغلاق</button>
+        </div>
+    </div>
+
+    <!-- نافذة النجاح المحدثة لعرض رقم الوحدة المحجوزة -->
+    <div id="successOverlay" class="modal-overlay fixed inset-0 z-[200] hidden flex items-center justify-center p-4">
+        <div class="bg-white text-black rounded-2xl shadow-2xl w-full max-w-md p-10 text-center animate__animated animate__zoomIn">
+            <div class="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-6 text-4xl text-white shadow-xl">✓</div>
+            <h2 class="text-2xl font-black mb-2">تم تأكيد تخصيص الوحدة بنجاح</h2>
+            
+            <!-- عرض رقم الوحدة المحجوزة -->
+            <div class="mb-6 flex flex-col items-center">
+                <span class="text-[10px] text-gray-400 font-bold uppercase">رقم الوحدة المخصصة</span>
+                <span id="successUnitNumber" class="text-xl font-black text-gray-800">وحدة 0</span>
+            </div>
+
+            <p class="text-gray-500 mb-8 text-sm leading-relaxed">تهانينا! تم حجز الوحدة باسمك وتدوين العملية في سجلات المنصة الرقمية.</p>
+            
+            <div class="bg-gray-50 p-6 rounded-xl border border-gray-100 mb-10">
+                <span class="text-[10px] text-gray-400 block mb-2 font-bold uppercase tracking-wider">الوقت المستغرق من تفعيل الساعة</span>
+                <span id="elapsedTime" class="text-3xl font-black text-green-600 tracking-widest">00.000 ثانية</span>
+            </div>
+            
+            <button onclick="resetApp()" class="w-full bg-[#111] text-white py-4 rounded-full font-black text-lg hover:bg-black transition shadow-lg">العودة للرئيسية</button>
+        </div>
+    </div>
+
+    <script>
+        const LOGIN_USER = "TownTaj";
+const LOGIN_PASS = "2468910";
+
+
+function realisticCursorLoading(totalDuration = 1000) {
+    let elapsed = 0;
+
+    function toggleCursor() {
+        if (elapsed >= totalDuration) {
+            document.body.style.cursor = "default";
+            return;
+        }
+
+        // شغل / اطفي بشكل عشوائي
+        const isLoading = Math.random() > 0.4;
+        document.body.style.cursor = isLoading ? "wait" : "default";
+
+        // وقت عشوائي قصير (واقعي)
+        const delay = Math.random() * 120 + 60; // من 60ms لـ 180ms
+        elapsed += delay;
+
+        setTimeout(toggleCursor, delay);
+    }
+
+    toggleCursor();
+}
+
+function login() {
+    const u = document.getElementById('loginUsername').value.trim();
+    const p = document.getElementById('loginPassword').value.trim();
+
+    if (u === LOGIN_USER && p === LOGIN_PASS) {
+
+        const loading = document.getElementById("loadingScreen");
+
+        // 1️⃣ أظهر شاشة التحميل
+        loading.style.display = "flex";
+
+        setTimeout(() => {
+
+            // 2️⃣ اقفل شاشة تسجيل الدخول
+            document.getElementById('loginOverlay').style.display = "none";
+            sessionStorage.setItem("logged_in", "true");
+
+            // 3️⃣ اخفي شاشة التحميل
+            loading.style.display = "none";
+
+            // 4️⃣ Spinner للماوس
+            realisticCursorLoading(1000);
+
+
+        }, 1500);
+
+    } else {
+        document.getElementById('loginError').classList.remove('hidden');
+    }
+}
+
+
+window.addEventListener('load', () => {
+    const isLoggedIn = sessionStorage.getItem("logged_in");
+    if (isLoggedIn === "true") {
+        document.getElementById('loginOverlay').style.display = "none";
+    }
+});
+
+        let siteStartTimeTimestamp = null;
+        let currentUnitId = 0;
+
+        const unitsData = Array.from({length: 10}, (_, i) => ({
+            id: i + 1, 
+            mls: `10${293+i}`, 
+            project: i < 3 ? "مشروع ديارنا" : (i < 6 ? "مشروع جاردنيا" : "سكن مصر"), 
+            bldg: `${145 + i}`, 
+            unit: `${12 + i}`, 
+            floor: i % 3 === 0 ? "الأرضي" : (i % 3 === 1 ? "الثاني" : "الأخير"),
+            area: 115 + (i * 5),
+            price: (2500000 + (i * 150000)).toLocaleString(), 
+            img: `https://images.unsplash.com/photo-${[
+                "1560448204-61dc36dc98c8", "1484154218962-a197022b5858", "1512917774080-9991f1c4c750",
+                "1560184897-ae75f418493e", "1574362848149-11496d93a7c7", "1486406146926-c627a92ad1ab",
+                "1545324418-cc1a3fa10c00", "1523217582562-09d0def993a6", "1582268611958-ebfd161ef9cf"
+            ][i]}?auto=format&fit=crop&q=80&w=600`
+        }));
+
+        window.onload = function() {
+            const savedStart = sessionStorage.getItem('timer_start_timestamp');
+            if (savedStart) {
+                siteStartTimeTimestamp = parseInt(savedStart);
+                document.getElementById('startTimerBtn').classList.add('active');
+            }
+
+            document.getElementById('userTrigger').addEventListener('click', function(e) {
+                e.stopPropagation();
+                document.getElementById('userMenu').classList.toggle('hidden');
+            });
+
+            document.addEventListener('click', function() {
+                document.getElementById('userMenu').classList.add('hidden');
+            });
+        };
+
+        function activateTimer() {
+        
+            const freezeOverlay = document.createElement('div');
+            let timerSource = document.getElementById('favoritesSection')?.classList.contains('hidden')
+    ? "الصفحة الرئيسية"
+    : "صفحة المفضلة";
+
+sessionStorage.setItem("timer_source_page", timerSource);
+
+            freezeOverlay.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;z-index:10000;cursor:wait;background:transparent;";
+            document.body.appendChild(freezeOverlay);
+
+            setTimeout(() => {
+                const startHang = Date.now();
+                while (Date.now() - startHang < 1000) {} 
+                document.body.removeChild(freezeOverlay);
+                siteStartTimeTimestamp = Date.now();
+                sessionStorage.setItem('timer_start_timestamp', siteStartTimeTimestamp);
+                document.getElementById('startTimerBtn').classList.add('active');
+            }, 10);
+        }
+
+        function scrollToFavorites() {
+            showFavorites();
+        }
+
+        function renderFavorites() {
+            const grid = document.getElementById('favoritesGrid');
+            grid.innerHTML = unitsData.map(u => `
+                <div class="unit-card animate__animated animate__fadeIn flex flex-col">
+                    <div class="relative">
+                        <img src="${u.img}" class="w-full h-48 object-cover">
+                        <div class="absolute top-3 right-3 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-[10px] font-bold text-gray-800 shadow-sm border border-gray-100">
+                            ${u.project}
+                        </div>
+                    </div>
+                    <div class="p-5 flex-1 flex flex-col">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="text-right">
+                                <h3 class="font-black text-xl text-[#111]">وحدة ${u.id}</h3>
+                                <p class="text-[10px] text-gray-400 mt-0.5">MLS ID: ${u.mls}</p>
+                            </div>
+                            <div class="text-left">
+                                <p class="text-[9px] text-gray-400 font-bold uppercase tracking-wider">السعر الإجمالي</p>
+                                <p class="font-black text-lg text-red-600">${u.price} <span class="text-[10px]">EGP</span></p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 mb-6 bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <div><span class="block text-[9px] text-gray-400 font-medium">رقم العمارة</span><span class="text-xs font-bold text-gray-800">${u.bldg}</span></div>
+                            <div><span class="block text-[9px] text-gray-400 font-medium">رقم الوحدة</span><span class="text-xs font-bold text-gray-800">${u.unit}</span></div>
+                            <div><span class="block text-[9px] text-gray-400 font-medium">الدور</span><span class="text-xs font-bold text-gray-800">${u.floor}</span></div>
+                            <div><span class="block text-[9px] text-gray-400 font-medium">المساحة</span><span class="text-xs font-bold text-gray-800">${u.area} م²</span></div>
+                        </div>
+                        <div class="mt-auto flex justify-start">
+    <button onclick="openBookingWithData(${u.id}, '${u.mls}', '${u.project}', '${u.bldg}', '${u.unit}', '${u.price}')" class="bg-[#111] text-white px-6 py-2 rounded-lg font-black text-sm hover:bg-black transition-all shadow-md active:scale-95">
+        احجز الآن
+    </button>
+</div>
+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+function showFavorites() {
+    document.body.classList.add('loading');
+
+    const randomDelay = Math.random() * 500; // من 0 إلى 0.5 ثانية
+
+    setTimeout(() => {
+        document.body.classList.remove('loading');
+
+        document.getElementById('userMenu').classList.add('hidden');
+        document.getElementById('heroSection').classList.add('hidden');
+        document.getElementById('statsSection').classList.add('hidden');
+        document.getElementById('projectsSection').classList.add('hidden');
+
+        renderFavorites();
+        document.getElementById('favoritesSection').classList.remove('hidden');
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, randomDelay);
+}
+
+
+        function goHome() {
+            location.reload();
+        }
+
+        function openBookingWithData(id, mls, project, bldg, unit, price) {
+            currentUnitId = id;
+            document.getElementById('modalUnitName').innerText = `وحدة ${id}`;
+            document.getElementById('modalUnitMls').innerText = mls;
+            document.getElementById('modalUnitProject').innerText = project;
+            document.getElementById('modalUnitBldg').innerText = bldg;
+            document.getElementById('modalUnitNo').innerText = unit;
+            document.getElementById('modalUnitPrice').innerText = price + " EGP";
+            document.getElementById('captchaCheck').checked = false;
+            handleCaptchaToggle(); 
+            document.getElementById('bookingModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+function handleCaptchaToggle() {
+    const checkbox = document.getElementById('captchaCheck');
+    const btn = document.getElementById('mainReserveBtn');
+
+    // لو اتشال التعليم
+    if (!checkbox.checked) {
+        btn.disabled = true;
+        btn.classList.add('btn-disabled', 'bg-gray-300', 'text-gray-500');
+        btn.classList.remove('bg-[#111]', 'text-white', 'hover:bg-black');
+        return;
+    }
+
+    // ⏳ تحميل وهمي للكابتشا
+    checkbox.disabled = true;
+    document.body.classList.add('loading');
+
+    const randomDelay = Math.random() * 1000; // من 0 إلى 1 ثانية
+
+    setTimeout(() => {
+        document.body.classList.remove('loading');
+        checkbox.disabled = false;
+
+        btn.disabled = false;
+        btn.classList.remove('btn-disabled', 'bg-gray-300', 'text-gray-500');
+        btn.classList.add('bg-[#111]', 'text-white', 'hover:bg-black');
+    }, randomDelay);
+}
+
+
+        function closeBooking() { 
+            document.getElementById('bookingModal').classList.add('hidden'); 
+            document.body.style.overflow = 'auto';
+        }
+
+function confirmBooking() {
+    const btn = document.getElementById('mainReserveBtn');
+
+    // ⏳ تحميل وهمي قبل التنفيذ (0 - 1 ثانية)
+    btn.disabled = true;
+    document.body.classList.add('loading');
+
+    const randomDelay = Math.random() * 1000; // من 0 إلى 1 ثانية
+
+    setTimeout(() => {
+        document.body.classList.remove('loading');
+        btn.disabled = false;
+
+        if (!siteStartTimeTimestamp) {
+            document.getElementById('bookingModal').classList.add('hidden');
+            document.getElementById('errorMsg').innerText = "عفواً، العداد غير مفعل";
+            document.getElementById('errorSub').innerText =
+                "لا يمكنك تأكيد الحجز دون الضغط على زر الساعة الحمراء العائم أولاً.";
+            document.getElementById('errorOverlay').classList.remove('hidden');
+            return;
+        }
+
+        const endTime = Date.now();
+        const elapsed = (endTime - siteStartTimeTimestamp) / 1000;
+
+        let allowedTime = 0;
+        if (currentUnitId === 1) {
+            allowedTime = 5;
+        } else if (currentUnitId === 2) {
+            allowedTime = 7;
+        } else {
+            allowedTime = 7 + ((currentUnitId - 2) * 3);
+        }
+
+        if (elapsed > allowedTime) {
+            document.getElementById('bookingModal').classList.add('hidden');
+            document.getElementById('errorMsg').innerText = "لقد تجاوزت الوقت المسموح";
+            document.getElementById('errorSub').innerText =
+                `يجب حجز الوحدة ${currentUnitId} في أقل من ${allowedTime} ثواني.\nالوقت المستغرق: ${elapsed.toFixed(3)} ثانية.`;
+            document.getElementById('errorOverlay').classList.remove('hidden');
+            return;
+        }
+
+        // ✅ نجاح الحجز
+        document.getElementById('bookingModal').classList.add('hidden');
+        document.getElementById('successUnitNumber').innerText = `وحدة ${currentUnitId}`;
+        document.getElementById('elapsedTime').innerText = elapsed.toFixed(3) + " ثانية";
+        document.getElementById('successOverlay').classList.remove('hidden');
+
+        // 🔹 سطر يوضح تم الضغط على التايمر منين
+        const source = sessionStorage.getItem("timer_source_page");
+        if (source) {
+            const infoLine = document.createElement("div");
+            infoLine.textContent = `ℹ️ تم الضغط على التايمر من ${source}`;
+            infoLine.style.cssText = `
+                margin-top: 8px;
+                font-size: 14px;
+                color: #555;
+                text-align: center;
+            `;
+            document.getElementById('elapsedTime').parentElement.appendChild(infoLine);        }
+
+    }, randomDelay);
+}
+
+
+
+        function closeError() {
+            document.getElementById('errorOverlay').classList.add('hidden');
+            document.body.style.overflow = 'auto'; // إعادة التمرير عند الإغلاق
+        }
+
+        function resetApp() {
+            sessionStorage.removeItem('timer_start_timestamp');
+            location.reload();
+        }
+    </script>
+
+<img src="newimg.jpeg" class="home-corner-img" alt="">
+
+</body>
+</html>
